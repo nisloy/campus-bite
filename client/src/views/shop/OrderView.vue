@@ -17,6 +17,21 @@ import ReviewForm from "../../components/shop/ReviewForm.vue";
 import { reorder } from "./reorder.js";
 
 const route = useRoute();
+const downloading = ref(false);
+
+async function downloadInvoice() {
+  downloading.value = true;
+  try {
+    const { generateInvoice } = await import("../../lib/generateInvoice.js");
+    const doc = generateInvoice(order.value);
+    doc.save(`Invoice-${order.value.code}_${new Date().toISOString().slice(0, 10)}.pdf`);
+  } catch (e) {
+    console.error("Invoice generation failed:", e);
+    toast.error("Failed to generate invoice. Please try again.");
+  } finally {
+    downloading.value = false;
+  }
+}
 const router = useRouter();
 const toast = useToast();
 
@@ -148,9 +163,9 @@ function reviewed(review) {
                   <span v-else class="tag bg-white/15 text-white"><span class="h-1.5 w-1.5 animate-pulse rounded-full bg-honey" /> Ready for pickup</span>
                   <h1 class="display mt-3 text-[2rem] font-semibold leading-tight">{{ headline }}</h1>
                   <p v-if="isActive" class="mt-1 text-sm" :class="order.status === 'READY' ? 'text-white/80' : 'text-ink-2'">
-                    Pickup at <strong class="num">{{ clock(order.pickup_time) }}</strong>
+                    {{ order.delivery_method === 'DELIVERY' ? 'Delivery' : 'Pickup' }} at <strong class="num">{{ clock(order.pickup_time) }}</strong>
                     <template v-if="eta > 0"> · in {{ eta }} min</template>
-                    · {{ order.vendor.location }}
+                    · {{ order.delivery_method === 'DELIVERY' ? order.delivery_address : order.vendor.location }}
                   </p>
                   <p v-else class="mt-1 text-sm text-ink-2">{{ when(order.created_at) }}</p>
                   <p class="mt-2 max-w-md text-sm" :class="order.status === 'READY' ? 'text-white/90' : 'text-muted'">{{ STATUS[order.status].help }}</p>
@@ -231,9 +246,13 @@ function reviewed(review) {
               </li>
             </ul>
             <p v-if="order.note" class="mt-3 rounded bg-paper-2 px-3 py-2 text-xs text-ink-2">Note: {{ order.note }}</p>
+            <div v-if="order.delivery_method === 'DELIVERY'" class="mt-3 rounded bg-sky-soft px-3 py-2 text-xs text-ink-2">
+              <span class="font-semibold">Delivery to:</span> {{ order.delivery_address }}
+            </div>
             <dl class="mt-4 space-y-1 border-t border-line pt-3 text-sm">
               <div class="flex justify-between"><dt class="text-ink-2">Subtotal</dt><dd class="num">{{ rwf(order.subtotal) }}</dd></div>
-              <div v-if="order.discount" class="flex justify-between text-forest"><dt>{{ order.promo_code }}</dt><dd class="num">−{{ rwf(order.discount) }}</dd></div>
+              <div v-if="order.discount" class="flex justify-between text-forest"><dt>{{ order.promo_code || 'Discount' }}</dt><dd class="num">−{{ rwf(order.discount) }}</dd></div>
+              <div v-if="order.delivery_fee" class="flex justify-between"><dt class="text-ink-2">Delivery fee</dt><dd class="num">{{ rwf(order.delivery_fee) }}</dd></div>
               <div class="flex justify-between pt-1 font-semibold"><dt>Total</dt><dd class="num">{{ rwf(order.total_amount) }}</dd></div>
             </dl>
             <div class="mt-4 flex items-center justify-between rounded-md bg-paper-2 px-3 py-2 text-xs">
@@ -244,6 +263,10 @@ function reviewed(review) {
             </div>
           </section>
 
+          <button class="btn btn-outline w-full" :disabled="downloading" @click="downloadInvoice">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><polyline points="14 2 14 8 20 8" /><line x1="16" y1="13" x2="8" y2="13" /><line x1="16" y1="17" x2="8" y2="17" /><polyline points="10 9 9 9 8 9" /></svg>
+            {{ downloading ? "Generating…" : "Download Invoice" }}
+          </button>
           <button v-if="order.status === 'SUBMITTED'" class="btn btn-danger w-full" @click="cancelOpen = true">Cancel order</button>
           <button v-if="!isActive" class="btn btn-outline w-full" @click="again">Order this again</button>
         </aside>

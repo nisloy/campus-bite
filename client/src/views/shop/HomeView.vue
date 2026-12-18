@@ -7,6 +7,7 @@ import { useAuthStore } from "../../stores/auth.js";
 import { rwf, clock, withinHours, STATUS } from "../../lib/format.js";
 import ShopCard from "../../components/shop/ShopCard.vue";
 import FoodImage from "../../components/ui/FoodImage.vue";
+import { useScrollReveal } from "../../composables/useScrollReveal.js";
 
 const auth = useAuthStore();
 const router = useRouter();
@@ -22,6 +23,9 @@ const howSteps = [
   ["Choose a pickup time", "Pay with MoMo, Airtel Money, or cash when you collect."],
   ["Collect with your code", "Your order page tells you the moment it's ready."],
 ];
+
+const pageRef = ref(null);
+useScrollReveal(pageRef, ".reveal");
 
 const q = ref("");
 const cuisine = ref("");
@@ -86,7 +90,7 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div>
+  <div ref="pageRef">
     <!-- Live order banner -->
     <div v-if="active.length" class="border-b border-line bg-forest text-white">
       <RouterLink
@@ -109,15 +113,15 @@ onMounted(async () => {
     <section class="mx-auto max-w-6xl px-4 pb-10 pt-10 sm:px-6 sm:pt-14">
       <div class="grid items-end gap-10 lg:grid-cols-[1.15fr_1fr]">
         <div>
-          <p v-if="greeting" class="text-sm font-semibold text-chili">{{ greeting }}</p>
-          <p v-else class="eyebrow">UR-CST campus, Nyarugenge</p>
-          <h1 class="display mt-3 text-[2.6rem] font-semibold leading-[1.02] sm:text-[3.6rem]">
+          <p v-if="greeting" class="anim-fade-up text-sm font-semibold text-chili">{{ greeting }}</p>
+          <p v-else class="anim-fade-up eyebrow">UR-CST campus, Nyarugenge</p>
+          <h1 class="anim-fade-up delay-1 display mt-3 text-[2.6rem] font-semibold leading-[1.02] sm:text-[3.6rem]">
             {{ meal }}, ready<br />when you walk up.
           </h1>
-          <p class="mt-5 max-w-md text-[1.05rem] leading-relaxed text-ink-2">
+          <p class="anim-fade-up delay-2 mt-5 max-w-md text-[1.05rem] leading-relaxed text-ink-2">
             Order from the stalls and cafés around campus, pay with MoMo, and pick it up without queueing between lectures.
           </p>
-          <form class="mt-7 flex max-w-lg gap-2" @submit.prevent="search">
+          <form data-tour="hero-search" class="anim-fade-up delay-3 mt-7 flex max-w-lg gap-2" @submit.prevent="search">
             <div class="relative flex-1">
               <svg class="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
               <input v-model="q" class="field h-12 pl-10 text-base" placeholder="Brochettes, chai, smoothie…" aria-label="Search dishes" />
@@ -130,7 +134,7 @@ onMounted(async () => {
           </p>
         </div>
 
-        <div class="relative hidden lg:block">
+        <div class="anim-slide-right delay-2 relative hidden lg:block">
           <div class="grid grid-cols-5 grid-rows-2 gap-3">
             <img src="https://images.unsplash.com/photo-1555939594-58d7cb561ad1?w=900&q=72&auto=format&fit=crop" alt="Grilled brochettes" class="col-span-3 row-span-2 h-[340px] w-full rounded-2xl object-cover" />
             <img src="https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?w=500&q=72&auto=format&fit=crop" alt="Cappuccinos" class="col-span-2 h-[164px] w-full rounded-2xl object-cover" />
@@ -145,7 +149,7 @@ onMounted(async () => {
     </section>
 
     <!-- First-visit guidance: how pickup works -->
-    <section v-if="!auth.isAuthenticated" class="mx-auto max-w-6xl px-4 pb-10 sm:px-6" aria-labelledby="how-title">
+    <section v-if="!auth.isAuthenticated" data-tour="how-steps" class="mx-auto max-w-6xl px-4 pb-10 sm:px-6" aria-labelledby="how-title">
       <h2 id="how-title" class="sr-only">How pickup works</h2>
       <ol class="grid gap-px overflow-hidden rounded-xl border border-line bg-line sm:grid-cols-3">
         <li v-for="(s, i) in howSteps" :key="i" class="bg-card px-5 py-4">
@@ -188,7 +192,7 @@ onMounted(async () => {
     <section id="shops" class="mx-auto max-w-6xl px-4 pt-12 sm:px-6">
       <div class="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h2 class="display text-[1.9rem] font-semibold">Shops in and around campus</h2>
+          <h2 data-tour="shops" class="display text-[1.9rem] font-semibold">Shops in and around campus</h2>
           <p v-if="!loading" class="text-sm text-muted">{{ shown.length }} {{ shown.length === 1 ? "place" : "places" }}<template v-if="cuisine"> serving {{ cuisine.toLowerCase() }}</template></p>
         </div>
         <label class="flex items-center gap-2 text-sm text-ink-2">
@@ -217,7 +221,7 @@ onMounted(async () => {
         <div v-for="i in 6" :key="i"><div class="skeleton aspect-[16/10]" /><div class="skeleton mt-3 h-4 w-2/3" /><div class="skeleton mt-2 h-3 w-1/2" /></div>
       </div>
       <div v-else-if="shown.length" class="mt-7 grid gap-x-6 gap-y-9 sm:grid-cols-2 lg:grid-cols-3">
-        <ShopCard v-for="v in shown" :key="v.id" :vendor="v" />
+        <ShopCard v-for="v in shown" :key="v.id" :vendor="v" class="reveal" />
       </div>
       <div v-else-if="!error" class="mt-8 rounded-xl border border-dashed border-line-3 px-6 py-12 text-center">
         <p class="display text-xl font-semibold">Nothing matches that</p>

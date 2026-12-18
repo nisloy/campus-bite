@@ -19,6 +19,8 @@ const pickup = ref("");
 const method = ref("MOMO");
 const phone = ref(auth.user?.phone || "");
 const note = ref("");
+const deliveryMethod = ref("PICKUP");
+const deliveryAddress = ref("");
 const promoInput = ref("");
 const promo = ref(null); // { code, percent_off, discount }
 const promoError = ref("");
@@ -27,11 +29,17 @@ const placing = ref(false);
 const problems = ref([]);
 const slotsRef = ref(null);
 
-const discount = computed(() => promo.value?.discount || 0);
-const total = computed(() => cart.subtotal - discount.value);
+const DELIVERY_FEE = 500;
+const PICKUP_DISCOUNT_PERCENT = 5;
+const deliveryFee = computed(() => deliveryMethod.value === "DELIVERY" ? DELIVERY_FEE : 0);
+const pickupDiscount = computed(() => deliveryMethod.value === "PICKUP" ? Math.round(cart.subtotal * PICKUP_DISCOUNT_PERCENT / 100) : 0);
+const promoDiscount = computed(() => promo.value?.discount || 0);
+const discount = computed(() => promoDiscount.value + pickupDiscount.value);
+const total = computed(() => cart.subtotal - discount.value + deliveryFee.value);
 const phoneOk = computed(() => method.value === "CASH" || /^07[2389]\d{7}$/.test(phone.value.replace(/\s/g, "")));
 const live = computed(() => vendor.value && vendor.value.is_open && withinHours(vendor.value));
-const canPlace = computed(() => cart.items.length && pickup.value && phoneOk.value && live.value && !problems.value.length && !placing.value);
+const deliveryOk = computed(() => deliveryMethod.value === "PICKUP" || deliveryAddress.value.trim().length >= 5);
+const canPlace = computed(() => cart.items.length && pickup.value && phoneOk.value && live.value && deliveryOk.value && !problems.value.length && !placing.value);
 
 const methods = [
   { id: "MOMO", name: "MTN MoMo", sub: "Approve the prompt on your phone", color: "#FFCC00" },
@@ -100,6 +108,8 @@ async function place() {
       note: note.value.trim() || undefined,
       items: cart.items.map((i) => ({ menu_item_id: i.menu_item_id, quantity: i.quantity })),
       promo_code: promo.value?.code,
+      delivery_method: deliveryMethod.value,
+      delivery_address: deliveryMethod.value === "DELIVERY" ? deliveryAddress.value.trim() : undefined,
       payment_method: method.value,
       payment_phone: method.value === "CASH" ? undefined : phone.value.replace(/\s/g, ""),
       checkout_seconds: cart.startedAt ? Math.round((Date.now() - cart.startedAt) / 1000) : undefined,
@@ -142,8 +152,43 @@ async function place() {
           </div>
 
           <section class="card p-5 sm:p-6">
+            <h2 class="display text-xl font-semibold"><span class="mr-2 font-mono text-sm text-muted">01</span>How do you want your order?</h2>
+            <div class="mt-4 grid gap-3 sm:grid-cols-2">
+              <label
+                class="flex cursor-pointer items-start gap-3 rounded-lg border p-4 transition"
+                :class="deliveryMethod === 'PICKUP' ? 'border-ink bg-paper ring-1 ring-ink' : 'border-line-2 hover:border-ink-2'"
+              >
+                <input v-model="deliveryMethod" type="radio" value="PICKUP" class="sr-only" />
+                <svg class="mt-0.5 shrink-0" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 9h18v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9Z" /><path d="M3 9l2.45-4.9A2 2 0 0 1 7.24 3h9.52a2 2 0 0 1 1.8 1.1L21 9" /><path d="M12 3v6" /></svg>
+                <div>
+                  <span class="text-sm font-semibold">Pickup</span>
+                  <span class="ml-2 rounded-full bg-forest-soft px-2 py-0.5 text-xs font-semibold text-forest">{{ PICKUP_DISCOUNT_PERCENT }}% off</span>
+                  <p class="mt-0.5 text-xs text-muted">Collect at the counter. Save {{ rwf(pickupDiscount) }} on this order.</p>
+                </div>
+              </label>
+              <label
+                class="flex cursor-pointer items-start gap-3 rounded-lg border p-4 transition"
+                :class="deliveryMethod === 'DELIVERY' ? 'border-ink bg-paper ring-1 ring-ink' : 'border-line-2 hover:border-ink-2'"
+              >
+                <input v-model="deliveryMethod" type="radio" value="DELIVERY" class="sr-only" />
+                <svg class="mt-0.5 shrink-0" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="10" cy="20" r="1.5" /><circle cx="18" cy="20" r="1.5" /><path d="M2.5 2.5h3l2 12h11l2-7H7" /><path d="M16 7l2-4h3v4" /></svg>
+                <div>
+                  <span class="text-sm font-semibold">Delivery</span>
+                  <span class="ml-2 text-xs text-muted">+{{ rwf(DELIVERY_FEE) }}</span>
+                  <p class="mt-0.5 text-xs text-muted">We'll bring it to you on campus.</p>
+                </div>
+              </label>
+            </div>
+            <div v-if="deliveryMethod === 'DELIVERY'" class="mt-4 max-w-md">
+              <label class="label" for="delivery-addr">Delivery address</label>
+              <input id="delivery-addr" v-model="deliveryAddress" class="field" placeholder="e.g. Library 2nd floor, Room 204, or near the main gate" />
+              <p v-if="deliveryAddress && !deliveryOk" class="hint text-danger">Enter at least 5 characters so the rider can find you</p>
+            </div>
+          </section>
+
+          <section class="card p-5 sm:p-6">
             <div class="flex items-baseline justify-between">
-              <h2 class="display text-xl font-semibold"><span class="mr-2 font-mono text-sm text-muted">01</span>Pickup time</h2>
+              <h2 class="display text-xl font-semibold"><span class="mr-2 font-mono text-sm text-muted">02</span>{{ deliveryMethod === 'PICKUP' ? 'Pickup' : 'Delivery' }} time</h2>
               <span v-if="vendor" class="text-xs text-muted">{{ vendor.location }}</span>
             </div>
             <p class="mt-1 text-sm text-muted">The kitchen needs about {{ cart.vendor.prep_minutes }} minutes. Your order page will show when it's ready.</p>
@@ -151,7 +196,7 @@ async function place() {
           </section>
 
           <section class="card p-5 sm:p-6">
-            <h2 class="display text-xl font-semibold"><span class="mr-2 font-mono text-sm text-muted">02</span>Payment</h2>
+            <h2 class="display text-xl font-semibold"><span class="mr-2 font-mono text-sm text-muted">03</span>Payment</h2>
             <div class="mt-4 grid gap-2 sm:grid-cols-3">
               <label
                 v-for="m in methods"
@@ -175,7 +220,7 @@ async function place() {
           </section>
 
           <section class="card p-5 sm:p-6">
-            <h2 class="display text-xl font-semibold"><span class="mr-2 font-mono text-sm text-muted">03</span>Note for the kitchen</h2>
+            <h2 class="display text-xl font-semibold"><span class="mr-2 font-mono text-sm text-muted">04</span>Note for the kitchen</h2>
             <textarea v-model="note" rows="2" maxlength="300" class="field mt-4" placeholder="Optional, e.g. no onions, extra pili-pili" />
           </section>
         </div>
@@ -212,7 +257,9 @@ async function place() {
 
             <dl class="mt-4 space-y-1.5 text-sm">
               <div class="flex justify-between"><dt class="text-ink-2">Subtotal</dt><dd class="num">{{ rwf(cart.subtotal) }}</dd></div>
-              <div v-if="discount" class="flex justify-between text-forest"><dt>Discount</dt><dd class="num">−{{ rwf(discount) }}</dd></div>
+              <div v-if="pickupDiscount" class="flex justify-between text-forest"><dt>Pickup discount ({{ PICKUP_DISCOUNT_PERCENT }}%)</dt><dd class="num">−{{ rwf(pickupDiscount) }}</dd></div>
+              <div v-if="promoDiscount" class="flex justify-between text-forest"><dt>Promo discount</dt><dd class="num">−{{ rwf(promoDiscount) }}</dd></div>
+              <div v-if="deliveryFee" class="flex justify-between"><dt class="text-ink-2">Delivery fee</dt><dd class="num">{{ rwf(deliveryFee) }}</dd></div>
               <div class="flex justify-between"><dt class="text-ink-2">Service fee</dt><dd class="text-muted">Free</dd></div>
               <div class="flex items-baseline justify-between border-t border-line pt-3">
                 <dt class="font-semibold">Total</dt><dd class="num display text-2xl font-semibold">{{ rwf(total) }}</dd>

@@ -20,9 +20,17 @@ const layout = computed(() => (route.matched.length ? route.meta.layout || "shop
 
 <template>
   <ShopLayout v-if="layout === 'shop'">
-    <RouterView />
+    <RouterView v-slot="{ Component }">
+      <Transition name="page" mode="out-in">
+        <component :is="Component" :key="route.path" />
+      </Transition>
+    </RouterView>
   </ShopLayout>
-  <RouterView v-else-if="layout" />
+  <RouterView v-else-if="layout" v-slot="{ Component }">
+    <Transition name="page" mode="out-in">
+      <component :is="Component" :key="route.path" />
+    </Transition>
+  </RouterView>
   <ToastStack />
   <ConfirmHost />
 </template>

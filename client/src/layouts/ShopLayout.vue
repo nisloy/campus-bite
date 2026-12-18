@@ -6,6 +6,7 @@ import { useCartStore } from "../stores/cart.js";
 import Logo from "../components/ui/Logo.vue";
 import CartDrawer from "../components/shop/CartDrawer.vue";
 import ThemeToggle from "../components/ui/ThemeToggle.vue";
+import OnboardingGuide from "../components/ui/OnboardingGuide.vue";
 import { onMounted, onBeforeUnmount } from "vue";
 import { on } from "../composables/useRealtime.js";
 import { useToast } from "../composables/useToast.js";
@@ -49,6 +50,8 @@ function logout() {
   router.push("/");
 }
 
+const tourRef = ref(null);
+
 const links = [
   { to: "/", label: "Shops", exact: true },
   { to: "/search", label: "Compare dishes" },
@@ -75,7 +78,7 @@ const isActive = (l) => (l.exact ? route.path === l.to : route.path.startsWith(l
           </RouterLink>
         </nav>
 
-        <form class="relative ml-auto hidden w-64 xl:block" @submit.prevent="search">
+        <form data-tour="search" class="relative ml-auto hidden w-64 xl:block" @submit.prevent="search">
           <svg class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
           <input v-model="q" class="field h-9 pl-9 text-sm" placeholder="Search dishes, e.g. chapati" aria-label="Search dishes" />
         </form>
@@ -90,6 +93,7 @@ const isActive = (l) => (l.exact ? route.path === l.to : route.path.startsWith(l
 
           <button
             v-if="!auth.isVendor"
+            data-tour="basket"
             class="btn btn-sm relative ml-1"
             :class="cart.itemCount ? 'btn-dark' : 'btn-outline'"
             aria-label="Open basket"
@@ -118,7 +122,7 @@ const isActive = (l) => (l.exact ? route.path === l.to : route.path.startsWith(l
           </div>
           <template v-else>
             <RouterLink :to="{ name: 'login', query: { redirect: route.fullPath } }" class="btn btn-ghost btn-sm hidden sm:inline-flex">Log in</RouterLink>
-            <RouterLink to="/register" class="btn btn-primary btn-sm hidden sm:inline-flex">Sign up</RouterLink>
+            <RouterLink to="/register" data-tour="account" class="btn btn-primary btn-sm hidden sm:inline-flex">Sign up</RouterLink>
           </template>
 
           <button class="btn btn-ghost btn-sm px-2 sm:hidden" aria-label="Menu" @click="menuOpen = !menuOpen">
@@ -165,6 +169,7 @@ const isActive = (l) => (l.exact ? route.path === l.to : route.path.startsWith(l
             <li><RouterLink to="/search" class="hover:text-ink">Compare prices</RouterLink></li>
             <li><RouterLink to="/orders" class="hover:text-ink">Track an order</RouterLink></li>
             <li><RouterLink to="/about" class="hover:text-ink">How it works &amp; your data</RouterLink></li>
+            <li><button class="hover:text-ink" @click="tourRef?.start()">Take a tour</button></li>
           </ul>
         </div>
         <div>
@@ -179,5 +184,6 @@ const isActive = (l) => (l.exact ? route.path === l.to : route.path.startsWith(l
     </footer>
 
     <CartDrawer />
+    <OnboardingGuide ref="tourRef" />
   </div>
 </template>

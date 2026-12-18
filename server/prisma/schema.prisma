@@ -90,6 +90,11 @@ enum PaymentStatus {
   REFUNDED
 }
 
+enum DeliveryMethod {
+  PICKUP
+  DELIVERY
+}
+
 model Order {
   id             Int           @id @default(autoincrement())
   code           String        @unique
@@ -103,6 +108,9 @@ model Order {
   discount       Int           @default(0)
   total_amount   Int
   promo_code     String?
+  delivery_method DeliveryMethod @default(PICKUP)
+  delivery_address String?
+  delivery_fee   Int           @default(0)
   payment_method PaymentMethod @default(CASH)
   payment_status PaymentStatus @default(PENDING)
   payment_phone  String?

@@ -54,9 +54,13 @@ const paid = computed(() => props.order.payment_status === "PAID");
       </li>
     </ul>
 
-    <p v-if="order.note" class="mt-2 rounded bg-honey-soft px-2 py-1.5 text-xs font-medium text-ink">“{{ order.note }}”</p>
+    <p v-if=”order.note” class=”mt-2 rounded bg-honey-soft px-2 py-1.5 text-xs font-medium text-ink”>”{{ order.note }}”</p>
 
-    <div class="mt-2.5 flex items-center justify-between gap-2 text-xs">
+    <div v-if=”order.delivery_method === 'DELIVERY'” class=”mt-2 rounded bg-sky-soft px-2 py-1.5 text-xs text-ink-2”>
+      <span class=”font-semibold”>Deliver to:</span> {{ order.delivery_address }}
+    </div>
+
+    <div class=”mt-2.5 flex items-center justify-between gap-2 text-xs”>
       <span class="tag" :class="paid ? 'bg-forest-soft text-forest' : 'bg-paper-2 text-ink-2'">
         {{ PAYMENT[order.payment_method] }} · {{ paid ? "Paid" : order.payment_method === "CASH" ? "Collect cash" : "Awaiting payment" }}
       </span>

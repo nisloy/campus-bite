@@ -13,10 +13,13 @@ import OrderCard from "../../components/vendor/OrderCard.vue";
 import StatusPill from "../../components/ui/StatusPill.vue";
 import ConfirmDialog from "../../components/ui/ConfirmDialog.vue";
 import EmptyState from "../../components/ui/EmptyState.vue";
+import ReportBuilder from "../../components/ui/ReportBuilder.vue";
 
 const toast = useToast();
 const shop = useShopStore();
 const tab = ref("board");
+const reportOpen = ref(false);
+const allOrdersForReport = computed(() => [...board.value, ...history.value]);
 
 // ── Live board ──
 const board = ref([]);
@@ -142,11 +145,17 @@ const itemsText = (o) => o.items.map((i) => `${i.quantity}× ${i.menu_item.name}
 <template>
   <div>
     <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
       <div class="inline-flex rounded-lg border border-line-2 bg-card p-0.5 text-sm">
         <button class="rounded-md px-4 py-1.5 font-semibold" :class="tab === 'board' ? 'bg-ink text-paper' : 'text-ink-2'" @click="tab = 'board'">
           Live board <span class="num ml-1 opacity-70">{{ board.length }}</span>
         </button>
         <button class="rounded-md px-4 py-1.5 font-semibold" :class="tab === 'history' ? 'bg-ink text-paper' : 'text-ink-2'" @click="tab = 'history'">History</button>
+      </div>
+      <button class="btn btn-outline btn-sm" @click="reportOpen = true">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><polyline points="14 2 14 8 20 8" /><line x1="16" y1="13" x2="8" y2="13" /><line x1="16" y1="17" x2="8" y2="17" /></svg>
+        PDF Report
+      </button>
       </div>
       <p v-if="tab === 'board'" class="flex items-center gap-2 text-xs text-muted">
         <span class="h-1.5 w-1.5 rounded-full" :class="connected ? 'animate-pulse bg-[#15803d]' : 'bg-line-3'" />
@@ -252,6 +261,8 @@ const itemsText = (o) => o.items.map((i) => `${i.quantity}× ${i.menu_item.name}
         </ul>
       </div>
     </template>
+
+    <ReportBuilder :open="reportOpen" mode="vendor" :orders="allOrdersForReport" :shop-name="shop.profile?.shop_name || ''" @close="reportOpen = false" />
 
     <ConfirmDialog
       :open="!!cancelling"

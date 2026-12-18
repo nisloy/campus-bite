@@ -6,6 +6,7 @@ import { rwf, when, PAYMENT } from "../../lib/format.js";
 import StatusPill from "../../components/ui/StatusPill.vue";
 import FoodImage from "../../components/ui/FoodImage.vue";
 import EmptyState from "../../components/ui/EmptyState.vue";
+import ReportBuilder from "../../components/ui/ReportBuilder.vue";
 
 const orders = ref([]);
 const loading = ref(true);
@@ -18,6 +19,7 @@ const past = computed(() => orders.value.filter((o) => !ACTIVE.includes(o.status
 const list = computed(() => (tab.value === "active" ? active.value : past.value));
 const toReview = computed(() => past.value.filter((o) => o.status === "COMPLETED" && !o.review).length);
 const spent = computed(() => past.value.filter((o) => o.status === "COMPLETED").reduce((s, o) => s + o.total_amount, 0));
+const reportOpen = ref(false);
 
 useLive(["order.updated"], async () => {
   try {
@@ -43,7 +45,13 @@ onMounted(async () => {
   <div class="mx-auto max-w-3xl px-4 py-10 sm:px-6">
     <div class="flex flex-wrap items-end justify-between gap-3">
       <h1 class="display text-[2.2rem] font-semibold">Your orders</h1>
-      <p v-if="past.length" class="num text-sm text-muted">{{ past.length }} past orders · {{ rwf(spent) }} spent</p>
+      <div class="flex items-center gap-3">
+        <p v-if="past.length" class="num text-sm text-muted">{{ past.length }} past orders · {{ rwf(spent) }} spent</p>
+        <button v-if="orders.length" class="btn btn-outline btn-sm" @click="reportOpen = true">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><polyline points="14 2 14 8 20 8" /><line x1="16" y1="13" x2="8" y2="13" /><line x1="16" y1="17" x2="8" y2="17" /></svg>
+          PDF Report
+        </button>
+      </div>
     </div>
 
     <div class="mt-6 flex gap-6 border-b border-line">
@@ -86,5 +94,7 @@ onMounted(async () => {
     <EmptyState v-else class="mt-8" :title="tab === 'active' ? 'Nothing cooking right now' : 'No past orders yet'" body="When you order, you'll be able to follow it here from kitchen to counter.">
       <RouterLink to="/" class="btn btn-primary">Find something to eat</RouterLink>
     </EmptyState>
+
+    <ReportBuilder :open="reportOpen" mode="student" :orders="orders" @close="reportOpen = false" />
   </div>
 </template>

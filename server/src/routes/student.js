@@ -16,7 +16,8 @@ const ACTIVE = ["SUBMITTED", "ACCEPTED", "PREPARING", "READY"];
 
 const ORDER_INCLUDE = {
   vendor: { select: { id: true, shop_name: true, location: true, phone: true, image_url: true, cover_url: true } },
-  items: { include: { menu_item: { select: { id: true, name: true, image_url: true } } } },
+  items: { include: { menu_item: { select: { id: true, name: true, price: true, image_url: true } } } },
+  student: { select: { name: true, email: true, phone: true } },
   review: { include: { photos: true } },
 };
 
@@ -45,10 +46,14 @@ router.post("/promos/validate", async (req, res, next) => {
 // ── Orders ────────────────────────────────────────────────
 router.post("/orders", async (req, res, next) => {
   try {
-    const { vendor_id, pickup_time, note, items, promo_code, payment_method = "CASH", payment_phone, checkout_seconds } = req.body;
+    const { vendor_id, pickup_time, note, items, promo_code, payment_method = "CASH", payment_phone, checkout_seconds, delivery_method = "PICKUP", delivery_address } = req.body;
 
     if (!vendor_id || !pickup_time || !Array.isArray(items) || items.length === 0) {
       throw new AppError("vendor_id, pickup_time and at least one item are required", 400);
+    }
+    if (!["PICKUP", "DELIVERY"].includes(delivery_method)) throw new AppError("Unknown delivery method", 400);
+    if (delivery_method === "DELIVERY" && (!delivery_address || delivery_address.trim().length < 5)) {
+      throw new AppError("Enter a delivery address (at least 5 characters)", 400);
     }
     if (!["MOMO", "AIRTEL", "CASH"].includes(payment_method)) throw new AppError("Unknown payment method", 400);
     if (payment_method !== "CASH" && !PHONE_RE.test(String(payment_phone || "").replace(/\s/g, ""))) {
@@ -95,7 +100,12 @@ router.post("/orders", async (req, res, next) => {
     }));
     const subtotal = lines.reduce((s, l) => s + l.subtotal, 0);
     const promo = promo_code ? await evaluatePromo(vendor.id, promo_code, subtotal) : null;
-    const discount = promo?.discount || 0;
+    const promoDiscount = promo?.discount || 0;
+    const DELIVERY_FEE = 500;
+    const PICKUP_DISCOUNT_PERCENT = 5;
+    const deliveryFee = delivery_method === "DELIVERY" ? DELIVERY_FEE : 0;
+    const pickupDiscount = delivery_method === "PICKUP" ? Math.round(subtotal * PICKUP_DISCOUNT_PERCENT / 100) : 0;
+    const discount = promoDiscount + pickupDiscount;
 
     // Serializable so two students can't both take the last place in a slot.
     const order = await prisma.$transaction(async (tx) => {
@@ -122,8 +132,11 @@ router.post("/orders", async (req, res, next) => {
           pickup_time: pickup,
           subtotal,
           discount,
-          total_amount: subtotal - discount,
+          total_amount: subtotal - discount + deliveryFee,
           promo_code: promo?.code || null,
+          delivery_method,
+          delivery_address: delivery_method === "DELIVERY" ? String(delivery_address).slice(0, 200) : null,
+          delivery_fee: deliveryFee,
           payment_method,
           payment_phone: payment_method === "CASH" ? null : String(payment_phone).replace(/\s/g, ""),
           note: note ? String(note).slice(0, 300) : null,

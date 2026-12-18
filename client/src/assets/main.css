@@ -321,6 +321,86 @@ h1.display {
   transform: translateX(100%);
 }
 
+/* ── Entrance animations ──────────────────────────────────────── */
+@keyframes fade-up {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes scale-in {
+  from { opacity: 0; transform: scale(0.95); }
+  to { opacity: 1; transform: scale(1); }
+}
+@keyframes slide-in-right {
+  from { opacity: 0; transform: translateX(20px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+@keyframes slide-in-left {
+  from { opacity: 0; transform: translateX(-20px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+@keyframes bounce-in {
+  0% { opacity: 0; transform: scale(0.3); }
+  50% { opacity: 1; transform: scale(1.05); }
+  70% { transform: scale(0.95); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+.anim-fade-up { animation: fade-up 0.5s ease both; }
+.anim-fade-in { animation: fade-in 0.4s ease both; }
+.anim-scale-in { animation: scale-in 0.4s ease both; }
+.anim-slide-right { animation: slide-in-right 0.4s ease both; }
+.anim-slide-left { animation: slide-in-left 0.4s ease both; }
+.anim-bounce { animation: bounce-in 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) both; }
+
+.delay-1 { animation-delay: 0.1s; }
+.delay-2 { animation-delay: 0.2s; }
+.delay-3 { animation-delay: 0.3s; }
+.delay-4 { animation-delay: 0.4s; }
+.delay-5 { animation-delay: 0.5s; }
+
+/* Scroll-reveal: hidden until IntersectionObserver triggers */
+.reveal {
+  opacity: 0;
+  transform: translateY(20px);
+  transition: opacity 0.5s ease, transform 0.5s ease;
+}
+.reveal.revealed {
+  opacity: 1;
+  transform: translateY(0);
+}
+.reveal:nth-child(2) { transition-delay: 0.05s; }
+.reveal:nth-child(3) { transition-delay: 0.1s; }
+.reveal:nth-child(4) { transition-delay: 0.15s; }
+.reveal:nth-child(5) { transition-delay: 0.2s; }
+.reveal:nth-child(6) { transition-delay: 0.25s; }
+.reveal:nth-child(7) { transition-delay: 0.3s; }
+.reveal:nth-child(8) { transition-delay: 0.35s; }
+.reveal:nth-child(9) { transition-delay: 0.4s; }
+
+/* Vue route transitions */
+.page-enter-active {
+  animation: fade-up 0.35s ease both;
+}
+.page-leave-active {
+  animation: fade-in 0.15s ease reverse both;
+}
+
+/* List stagger animation */
+.list-enter-active {
+  animation: fade-up 0.35s ease both;
+}
+.list-leave-active {
+  animation: fade-in 0.2s ease reverse both;
+  position: absolute;
+}
+.list-move {
+  transition: transform 0.3s ease;
+}
+
 /* Respect users who ask for less motion */
 @media (prefers-reduced-motion: reduce) {
   *,
